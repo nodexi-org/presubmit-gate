@@ -1,0 +1,8 @@
+{
+  "mcpServers": {
+    "presubmit-gate": {
+      "type": "http",
+      "url": "https://presubmit.nodexi.org/mcp"
+    }
+  }
+}

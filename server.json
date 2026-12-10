@@ -1,0 +1,17 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-07-09/server.schema.json",
+  "name": "io.github.nodexi-org/presubmit-gate",
+  "description": "Audit LaTeX & BibTeX for fake AI citations, stale arXiv upgrades, and double-blind leaks.",
+  "version": "1.0.0",
+  "homepage": "https://presubmit.nodexi.org",
+  "repository": {
+    "url": "https://github.com/nodexi-org/presubmit-gate",
+    "source": "github"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://presubmit.nodexi.org/mcp"
+    }
+  ]
+}

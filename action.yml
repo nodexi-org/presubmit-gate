@@ -1,0 +1,48 @@
+name: 'PreSubmitGate BibTeX & Double-Blind LaTeX Check'
+description: 'Verify BibTeX DOIs/titles against Crossref & OpenAlex, flag hallucinated citations, and block double-blind LaTeX leaks.'
+author: 'Nodexi Studio'
+branding:
+  icon: 'book-open'
+  color: 'blue'
+inputs:
+  tex_file:
+    description: 'Path to main LaTeX (.tex) file'
+    required: false
+    default: 'main.tex'
+  bib_file:
+    description: 'Path to BibTeX (.bib) file'
+    required: true
+    default: 'references.bib'
+  fail_on_risk:
+    description: 'Fail CI step when desk-reject risks or hallucinated references are found'
+    required: false
+    default: 'true'
+runs:
+  using: 'composite'
+  steps:
+    - name: Run PreSubmitGate Multi-Source Audit
+      shell: bash
+      env:
+        INPUT_TEX: ${{ inputs.tex_file }}
+        INPUT_BIB: ${{ inputs.bib_file }}
+        INPUT_FAIL: ${{ inputs.fail_on_risk }}
+      run: |
+        python3 - << 'PY'
+        import json, os, sys, urllib.request
+        tex_p, bib_p = os.environ["INPUT_TEX"], os.environ["INPUT_BIB"]
+        tex = open(tex_p, encoding="utf-8", errors="replace").read() if os.path.isfile(tex_p) else ""
+        bib = open(bib_p, encoding="utf-8", errors="replace").read()
+        req = urllib.request.Request(
+            "https://presubmit.nodexi.org/api/run",
+            data=json.dumps({"tex": tex, "bib": bib, "online_crossref": True}).encode("utf-8"),
+            headers={"Content-Type": "application/json", "User-Agent": "PreSubmitGate-GitHub-Action/1.0"},
+            method="POST",
+        )
+        res = json.loads(urllib.request.urlopen(req, timeout=30).read().decode("utf-8"))
+        print(f"PreSubmitGate Verdict: cited={res.get('cited_count')} bib={res.get('bib_count')} ready={res.get('submission_ready')}")
+        print(f"Hallucinations suspected: {res.get('hallucination_suspected_count', 0)} | Venue upgrades: {res.get('venue_upgrade_count', 0)}")
+        print(f"Double-blind leaks: {res.get('anonymity_leaks', [])}")
+        print("Interactive workspace & auto-healed patched.bib export: https://presubmit.nodexi.org/?utm_campaign=gh_action")
+        if os.environ.get("INPUT_FAIL", "true").lower() == "true" and not res.get("submission_ready", False):
+            sys.exit(1)
+        PY
